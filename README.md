@@ -1,6 +1,6 @@
 # DALA
 
-Reference implementaion of **Dynamic Auction-based Language Agent**
+Reference implementation of **Dynamic Auction-based Language Agent**
 (Fan et al., 2025).
 
 ## Status

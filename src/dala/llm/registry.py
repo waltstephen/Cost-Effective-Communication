@@ -1,0 +1,21 @@
+"""Backend registry so YAML configs can resolve ``llm.backend: mock``."""
+from __future__ import annotations
+
+from typing import Any, Callable, Dict
+
+from dala.llm.base import LLMBackend
+
+_REGISTRY: Dict[str, Callable[..., LLMBackend]] = {}
+
+
+def register_backend(name: str):
+    def _decorator(factory: Callable[..., LLMBackend]):
+        _REGISTRY[name] = factory
+        return factory
+    return _decorator
+
+
+def get_backend(name: str, **kwargs: Any) -> LLMBackend:
+    if name not in _REGISTRY:
+        raise KeyError(f"Unknown backend {name!r}. Known: {sorted(_REGISTRY)}")
+    return _REGISTRY[name](**kwargs)

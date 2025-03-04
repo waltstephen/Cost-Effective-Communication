@@ -17,5 +17,13 @@ def register_backend(name: str):
 
 def get_backend(name: str, **kwargs: Any) -> LLMBackend:
     if name not in _REGISTRY:
+        _lazy_register(name)
+    if name not in _REGISTRY:
         raise KeyError(f"Unknown backend {name!r}. Known: {sorted(_REGISTRY)}")
     return _REGISTRY[name](**kwargs)
+
+
+def _lazy_register(name: str) -> None:
+    if name == "mock":
+        from dala.llm.mock_backend import MockBackend
+        _REGISTRY["mock"] = MockBackend

@@ -27,3 +27,9 @@ def _lazy_register(name: str) -> None:
     if name == "mock":
         from dala.llm.mock_backend import MockBackend
         _REGISTRY["mock"] = MockBackend
+    elif name == "openai":
+        from dala.llm.openai_backend import OpenAIBackend
+        _REGISTRY["openai"] = OpenAIBackend
+    elif name == "hf":
+        from dala.llm.hf_backend import HFBackend
+        _REGISTRY["hf"] = HFBackend

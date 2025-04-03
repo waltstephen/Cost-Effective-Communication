@@ -83,5 +83,5 @@ class SecondPriceAuction:
         if len(ranked) > top_k:
             price = ranked[top_k].value
         else:
-            price = 0.0  # no runner-up
+            price = self.reserve_price
         return AuctionResult(winners=winners, losers=losers, clearing_price=price, mechanism=self.name)

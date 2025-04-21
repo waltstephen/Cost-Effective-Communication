@@ -10,6 +10,7 @@ Both support ``top_k`` winners (for multi-speaker rounds).
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import List, Protocol, Sequence
 
@@ -85,3 +86,41 @@ class SecondPriceAuction:
         else:
             price = self.reserve_price
         return AuctionResult(winners=winners, losers=losers, clearing_price=price, mechanism=self.name)
+
+
+@dataclass
+class SoftmaxAuction:
+    """Stochastic tie-breaker: sample winners proportional to exp(bid/tau)."""
+
+    name: str = "softmax"
+    temperature: float = 1.0
+    reserve_price: float = 0.0
+    seed: int = 0
+
+    def run(self, bids: Sequence[Bid], *, top_k: int = 1) -> AuctionResult:
+        import random
+
+        eligible = [b for b in bids if b.value >= self.reserve_price and b.message]
+        if not eligible:
+            return AuctionResult(winners=[], losers=list(bids), clearing_price=0.0, mechanism=self.name)
+
+        rng = random.Random(self.seed)
+        logits = [b.value / max(self.temperature, 1e-6) for b in eligible]
+        m = max(logits)
+        weights = [math.exp(l - m) for l in logits]
+        chosen: List[Bid] = []
+        pool = list(eligible)
+        w = list(weights)
+        for _ in range(min(top_k, len(pool))):
+            total = sum(w)
+            r = rng.random() * total
+            acc = 0.0
+            for i, wi in enumerate(w):
+                acc += wi
+                if acc >= r:
+                    chosen.append(pool.pop(i))
+                    w.pop(i)
+                    break
+        losers = [b for b in bids if b not in chosen]
+        price = min(c.value for c in chosen) if chosen else 0.0
+        return AuctionResult(winners=chosen, losers=losers, clearing_price=price, mechanism=self.name)

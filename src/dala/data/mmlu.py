@@ -42,10 +42,7 @@ def _format(question: str, choices: list) -> str:
     letters = "ABCD"
     body = "\n".join(f"{letters[i]}. {c}" for i, c in enumerate(choices))
     return (
-        "You will be given a multiple-choice question with four options labelled "
-        "A, B, C and D. Think briefly about each option, then respond with a "
-        "single uppercase letter corresponding to your final answer. Do not "
-        "output anything else.\n\n"
+        f"Answer the following multiple-choice question. Respond with a single letter.\n\n"
         f"Question: {question}\n{body}\n\nAnswer:"
     )
 

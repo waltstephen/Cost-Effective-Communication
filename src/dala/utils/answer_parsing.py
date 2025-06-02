@@ -32,10 +32,10 @@ def parse_numeric_answer(text: str) -> Optional[str]:
     for pat in _NUM_PATTERNS:
         m = pat.search(text)
         if m:
-            return m.group(1).replace(",", "")
+            return m.group(1).replace(",", "").rstrip(".")
     # Fallback: last number in the text.
     nums = re.findall(r"-?\d+(?:\.\d+)?", text)
-    return nums[-1] if nums else None
+    return nums[-1].rstrip(".") if nums else None
 
 
 _CODE_BLOCK = re.compile(r"```(?:python)?\n(.*?)```", re.DOTALL)

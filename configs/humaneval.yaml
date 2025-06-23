@@ -1,0 +1,24 @@
+seed: 42
+
+data:
+  name: humaneval
+  batch_size: 1
+  max_examples: 32
+  factory:
+    use_hf: true
+
+model:
+  n_agents: 3
+  mechanism: softmax
+  max_rounds: 3
+  top_k: 1
+  budget: 1536
+  backend: mock
+  specialties: [architect, coder, tester]
+  alpha_init: 1.0
+  lr: 0.01
+
+trainer:
+  max_epochs: 2
+  accelerator: cpu
+  devices: 1

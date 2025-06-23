@@ -1,0 +1,24 @@
+seed: 42
+
+data:
+  name: gsm8k
+  batch_size: 1
+  max_examples: 64
+  factory:
+    use_hf: true
+
+model:
+  n_agents: 3
+  mechanism: first_price
+  max_rounds: 4
+  top_k: 1
+  budget: 2048
+  backend: mock
+  specialties: [planner, arithmetic, verifier]
+  alpha_init: 1.0
+  lr: 0.02
+
+trainer:
+  max_epochs: 3
+  accelerator: cpu
+  devices: 1

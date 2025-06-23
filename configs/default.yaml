@@ -1,0 +1,29 @@
+seed: 42
+
+data:
+  name: mmlu
+  batch_size: 1
+  num_workers: 0
+  max_examples: 8
+  factory:
+    use_hf: false   # flip to true to download the real MMLU
+
+model:
+  n_agents: 3
+  mechanism: second_price
+  max_rounds: 3
+  top_k: 1
+  budget: 1024
+  backend: mock
+  backend_kwargs:
+    seed: 0
+  alpha_init: 1.0
+  lr: 0.01
+  specialties: [generalist, knowledge, math]
+
+trainer:
+  max_epochs: 1
+  log_every_n_steps: 1
+  accelerator: cpu
+  devices: 1
+  enable_progress_bar: false

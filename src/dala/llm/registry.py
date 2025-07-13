@@ -23,6 +23,11 @@ def get_backend(name: str, **kwargs: Any) -> LLMBackend:
     return _REGISTRY[name](**kwargs)
 
 
+def list_backends() -> list:
+    """Return the set of known backend names (includes lazily registrable ones)."""
+    return sorted(set(_REGISTRY) | {"mock", "openai", "openrouter", "hf"})
+
+
 def _lazy_register(name: str) -> None:
     if name == "mock":
         from dala.llm.mock_backend import MockBackend
@@ -30,6 +35,9 @@ def _lazy_register(name: str) -> None:
     elif name == "openai":
         from dala.llm.openai_backend import OpenAIBackend
         _REGISTRY["openai"] = OpenAIBackend
+    elif name == "openrouter":
+        from dala.llm.openrouter_backend import OpenRouterBackend
+        _REGISTRY["openrouter"] = OpenRouterBackend
     elif name == "hf":
         from dala.llm.hf_backend import HFBackend
         _REGISTRY["hf"] = HFBackend

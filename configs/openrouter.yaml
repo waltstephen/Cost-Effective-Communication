@@ -18,7 +18,7 @@ model:
   budget: 2048
   backend: openrouter
   backend_kwargs:
-    model: openai/gpt-4o-minii       # typo: extra trailing 'i' — see follow-up fix
+    model: openai/gpt-4o-mini       # or anthropic/claude-3.5-sonnet, meta-llama/llama-3.1-70b-instruct, ...
     http_referer: https://github.com/waltstephen/Cost-Effective-Communication
     app_title: DALA
   specialties: [generalist, physics, biology]

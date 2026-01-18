@@ -10,17 +10,25 @@ data:
 
 model:
   n_agents: 4
-  mechanism: second_price
+  mechanism: combinatorial_vcg
   max_rounds: 4
   top_k: 1
   budget: 2048
+  b_hard: 512
   backend: mock
   backend_kwargs:
     seed: 0
   specialties: [generalist, physics, biology, math]
   alpha_init: 1.0
-  lr: 0.01
-
+  lr: 0.0003
+  use_value_density: true
+  use_tiered_formatting: true
+  tau_full: 0.05
+  tau_summary: 0.02
+  tau_keywords: 0.005
+  alpha_task: 1.0
+  beta_cost: 0.1
+  clip_eps: 0.2
 trainer:
   max_epochs: 3
   accelerator: cpu

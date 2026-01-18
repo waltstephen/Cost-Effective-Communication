@@ -1,25 +1,28 @@
 # DALA — Dynamic Auction-based Language Agent
 
-> Reference implementation of **Cost-Effective Communication: Auction-based
-> Language Agent Interaction** (Fan *et al.*, 2025).
+> Reference implementation of **Cost-Effective Communication: An Auction-based
+> Method for Language Agent Interaction** (Fan *et al.*, AAAI 2026, arXiv:2511.13193).
 
 Multi-agent LLM systems tend to over-communicate: every agent talks every
 round, every message costs tokens, and the bill grows super-linearly with
 the number of agents. **DALA** reframes inter-agent communication as an
 economic resource-allocation problem:
 
-1. Each agent drafts a candidate message and submits a **bid** proportional
-   to the estimated informational utility of that message.
-2. A central **auctioneer** runs a (first-price / second-price / softmax)
-   auction and picks the winning speaker(s) for the round.
-3. Losing messages are suppressed — *their completion tokens are never
-   charged to the global* **token budget**, only the prompt tokens needed to
-   generate the bid. The winner pays their completion tokens.
-4. The loop repeats until the budget is exhausted or `max_rounds` elapses.
-
-A small learnable head (one bid-aggressiveness coefficient `α` per agent) is
-tuned via a REINFORCE-style signal on the validation reward
-`accuracy − λ · tokens/budget`, matching the ablation in §4.3 of the paper.
+1. Each agent's **Token-Importance Actor** ($\pi_{\theta_i}$) annotates input
+   tokens with continuous importance weights `[w]` before prompting its LLM to
+   draft a candidate message $m_i^{(t)}$.
+2. A **Message-Conditioned Value Network** ($V_{\theta_i}^V$) scores each
+   candidate message given the observation, producing a normalized **value
+   density** $\rho_i$, bid $b_i^{(t)} = \max(0, \rho_i)$, and a **tiered
+   content format** (`Full` / `Summary` / `Keywords` / `Silence`).
+3. A central **auctioneer** computes the hierarchical dynamic round budget
+   $B_{\max}^{(t)} = \min(B_{\text{round}}^{(t)}, B_{\text{hard}})$ and runs a
+   **Combinatorial VCG Auction** (0/1 Knapsack WDP via DP + exact VCG
+   externality payments $p_j^{(t)}$). Legacy `first_price`, `second_price`,
+   and `softmax` mechanisms remain available for ablations.
+4. Agents are trained with **MAPPO** (clipped policy surrogate, clipped state
+   critic loss, entropy bonus, and message value TD/MSE loss) using immediate
+   rewards $r_i^{(t)} = \alpha \Delta_{\text{task}}^{(t)} - \beta p_i^{(t)} \mathbb{I}[a_i \in W_t]$.
 
 ---
 
@@ -32,10 +35,11 @@ DALA/
 │   │   ├── base.py
 │   │   ├── bidder.py
 │   │   └── auctioneer.py
-│   ├── auction/       # mechanisms, budget tracker, utility estimators
-│   │   ├── mechanism.py   # FirstPrice / SecondPrice / Softmax
-│   │   ├── budget.py      # BudgetTracker + BudgetExhausted
-│   │   └── utility.py     # Logprob / Entropy / Heuristic
+│   ├── auction/       # mechanisms, hierarchical budget tracker, value/utility
+│   │   ├── mechanism.py   # CombinatorialVCG / FirstPrice / SecondPrice / Softmax
+│   │   ├── budget.py      # BudgetTracker (B_round, B_max) + BudgetExhausted
+│   │   └── utility.py     # MessageValueNetwork, value density, TieredMessageFormatter,
+│   │                      # Logprob / Entropy / Heuristic
 │   ├── llm/           # pluggable backends
 │   │   ├── base.py
 │   │   ├── mock_backend.py        # deterministic, for CI / smoke runs
@@ -44,17 +48,16 @@ DALA/
 │   │   ├── hf_backend.py          # transformers + apply_chat_template
 │   │   └── registry.py
 │   ├── data/          # Lightning DataModules for MMLU, GSM8K, HumanEval
-│   ├── models/        # DALALightningModule
+│   ├── models/        # DALALightningModule + MAPPO (TokenImportanceActor, StateCritic, MAPPOTrainer)
 │   ├── metrics/       # accuracy + token-cost + cost-efficiency
 │   ├── utils/         # seeding, logging, answer parsing
 │   └── config.py      # YAML → DataModule + LightningModule
 ├── configs/           # default.yaml, mmlu.yaml, gsm8k.yaml, humaneval.yaml,
 │                      # budget_sweep.yaml, openrouter.yaml
 ├── scripts/           # train.py, eval.py, run_experiment.py, budget_sweep.py
-├── tests/             # 33 unit + end-to-end tests
+├── tests/             # unit + MAPPO + end-to-end tests
 └── experiments/       # smoke.sh
 ```
-
 ---
 
 ## 🚀 Quick start
@@ -148,14 +151,22 @@ data:
 
 model:
   n_agents: 3
-  mechanism: second_price          # first_price | second_price | softmax
+  mechanism: combinatorial_vcg     # combinatorial_vcg | first_price | second_price | softmax
   max_rounds: 4
-  top_k: 1                         # speakers per round
-  budget: 2048                     # global token budget per example
+  top_k: 1                         # speakers per round (for legacy mechanisms)
+  budget: 2048                     # episode token budget B_episode
+  b_hard: 512                      # instantaneous hard cap B_hard
   backend: mock                    # mock | openai | openrouter | hf
   specialties: [generalist, math, code]
-  alpha_init: 1.0
-  lr: 0.01
+  use_value_density: true
+  use_tiered_formatting: true
+  tau_full: 0.05
+  tau_summary: 0.02
+  tau_keywords: 0.005
+  alpha_task: 1.0
+  beta_cost: 0.1
+  clip_eps: 0.2
+  lr: 0.0003
 
 trainer:                           # forwarded to pl.Trainer
   max_epochs: 3

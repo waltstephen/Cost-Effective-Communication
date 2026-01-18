@@ -29,3 +29,19 @@ def test_reset():
     b.charge("a", 5)
     b.reset()
     assert b.spent == 0 and not b.per_agent and not b.history
+
+
+def test_hierarchical_round_budget():
+    b = BudgetTracker(total=1000, b_hard=300)
+    # Round 0 of 4: remaining=1000, remaining_rounds=4 -> B_round=250 < b_hard=300 -> 250
+    assert b.round_budget(0, max_rounds=4) == 250
+    # Spend 100 in round 0 -> remaining=900, round 1 of 4 -> remaining_rounds=3 -> B_round=300
+    b.charge("a", 100, round_idx=0)
+    b.record_round_cost(100)
+    assert b.round_budget(1, max_rounds=4) == 300
+    # Spend 0 in round 1 -> remaining=900, round 2 of 4 -> B_round=450 capped by b_hard=300
+    assert b.round_budget(2, max_rounds=4) == 300
+    # Override b_hard=None returns uncapped B_round=450 (using a fresh tracker without default b_hard)
+    b2 = BudgetTracker(total=900)
+    assert b2.round_budget(2, max_rounds=4) == 450
+    assert b.round_budget(2, max_rounds=4, b_hard=200) == 200

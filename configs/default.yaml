@@ -10,17 +10,30 @@ data:
 
 model:
   n_agents: 3
-  mechanism: second_price
+  mechanism: combinatorial_vcg
   max_rounds: 3
   top_k: 1
   budget: 1024
+  b_hard: 256
   backend: mock
   backend_kwargs:
     seed: 0
   alpha_init: 1.0
-  lr: 0.01
+  lr: 0.0003
   specialties: [generalist, knowledge, math]
-
+  use_value_density: true
+  use_tiered_formatting: true
+  tau_full: 0.05
+  tau_summary: 0.02
+  tau_keywords: 0.005
+  alpha_task: 1.0
+  beta_cost: 0.1
+  clip_eps: 0.2
+  vf_coef: 0.5
+  ent_coef: 0.01
+  msg_val_coef: 0.5
+  gamma: 0.99
+  gae_lambda: 0.95
 trainer:
   max_epochs: 1
   log_every_n_steps: 1
